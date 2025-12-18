@@ -7,39 +7,30 @@ const sequence = [
 let signalSpeed = "normal"
 let lightIsActive = false
 
-function changeLightColor(light, color, duration) {
-  return new Promise((resolve, reject) => {
-    try {
-      swapClass(light, `dark${color}`, color)
-      setTimeout(() => {
-        swapClass(light, color, `dark${color}`)
-        resolve()
-      }, duration)
-    } catch (err) {
-      reject(err)
-    }
-  })
-}
+import {changeLightColor} from "./changeLight.js"
 
-// THIS CODE IS FAULTY! 
-function runTrafficLightSequence() {
+// Run the traffic light sequence in a loop, awaiting each color change
+async function runTrafficLightSequence() {
   try {
-    changeLightColor(document.querySelector("#green"), sequence[0].color, 5000)
-    changeLightColor(document.querySelector("#yellow"), sequence[1].color, 3000)
-
-    if (lightIsActive === true) {
-      runTrafficLightSequence() // Runs recursively and DOESN'T WAIT, overflowing the call stack!
-    } else {
-      throw new Error("You clicked the stop button!")
+    while (lightIsActive) {
+      for (const step of sequence) {
+        if (!lightIsActive) {
+          break
+        }
+        const lightElem = document.querySelector(`#${step.color}`)
+        if (!lightElem) {
+          continue
+        }
+        if (signalSpeed === "fast") {
+          await changeLightColor(lightElem, step.color, step.duration / 2)
+          continue
+        }
+        await changeLightColor(lightElem, step.color, step.duration)
+      }
     }
   } catch (err) {
     console.log(err.message || err)
   }
-}
-
-const swapClass = (elem, remClass, addClass) => {
-  elem.classList.remove(remClass)
-  elem.classList.add(addClass)
 }
 
 document.querySelectorAll("button").forEach((elem) => {
